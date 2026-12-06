@@ -38,6 +38,7 @@ from __future__ import annotations
 import atexit
 import ctypes
 import ctypes.wintypes
+import os
 import subprocess
 import sys
 import threading
@@ -121,6 +122,13 @@ def match_process(proc: psutil.Process, target: ProcessInfo) -> bool:
     try:
         if target.pid is not None and proc.pid != target.pid:
             return False
+        scope = os.environ.get("ODH_RDP_SESSION_ID", "")
+        if scope:
+            session_id = ctypes.wintypes.DWORD()
+            if not ctypes.windll.kernel32.ProcessIdToSessionId(
+                proc.pid, ctypes.byref(session_id)
+            ) or session_id.value != int(scope):
+                return False
         if target.name is not None and not process_name_equals(
             proc.name(), target.name
         ):
